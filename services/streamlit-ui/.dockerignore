@@ -1,0 +1,25 @@
+# Secrets must never enter the build context
+.env
+*.env
+env/
+
+# Python artefacts and local environments
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# VCS, tests and docs are not needed at runtime
+.git/
+.gitignore
+Dockerfile
+.dockerignore
+tests/
+*.md
+
+# macOS metadata (AppleDouble files on exFAT/FAT drives, Finder files)
+._*
+.DS_Store

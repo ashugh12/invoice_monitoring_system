@@ -1,0 +1,104 @@
+# Multilingual labels used by the deterministic field parser (regex fragments, case-insensitive).
+# Adding a language = adding its labels here; no code change needed.
+version: 1
+
+header:
+  invoice_number:
+    - 'invoice\s*(?:number|no\.?|num\.?|#)'
+    - 'n[úu]mero\s+de\s+factura'
+    - 'factura\s*(?:n[ºo°.]+|#)'
+    - 'rechnungs\s*-?\s*(?:nummer|nr\.?)'
+    - 'num[ée]ro\s+de\s+facture'
+    - 'facture\s*(?:n[ºo°.]+|#)'
+    - 'numero\s+fattura'
+  invoice_date:
+    - 'invoice\s+date'
+    - 'date\s+of\s+issue'
+    - 'fecha\s+de\s+(?:factura|emisi[óo]n)'
+    - 'rechnungsdatum'
+    - 'date\s+de\s+(?:facture|facturation)'
+    - 'data\s+fattura'
+  due_date:
+    - 'due\s+date'
+    - 'payment\s+due'
+    - 'fecha\s+de\s+vencimiento'
+    - 'f[äa]llig(?:keitsdatum|\s+am)?'
+    - "date\\s+d'[ée]ch[ée]ance"
+    - 'scadenza'
+  vendor_name:
+    - 'vendor'
+    - 'supplier'
+    - 'seller'
+    - 'proveedor'
+    - 'lieferant'
+    - 'fournisseur'
+    - 'fornitore'
+  po_number:
+    - 'p\.?\s?o\.?\s*(?:number|no\.?|#)'
+    - 'purchase\s+order(?:\s*(?:number|no\.?|#))?'
+    - 'n[úu]mero\s+de\s+pedido'
+    - 'orden\s+de\s+compra'
+    - 'bestell\s*-?\s*(?:nummer|nr\.?)'
+    - 'num[ée]ro\s+de\s+commande'
+    - 'bon\s+de\s+commande'
+    - 'ordine\s+di\s+acquisto'
+  currency:
+    - 'currency'
+    - 'moneda'
+    - 'divisa'
+    - 'w[äa]hrung'
+    - 'devise'
+    - 'valuta'
+
+totals:
+  subtotal:
+    - 'sub\s*-?\s*total'
+    - 'base\s+imponible'
+    - 'zwischensumme'
+    - 'nettobetrag'
+    - 'sous\s*-?\s*total'
+    - 'total\s+ht'
+    - 'imponibile'
+  tax:
+    - 'tax'
+    - 'vat'
+    - 'sales\s+tax'
+    - 'iva'
+    - 'mwst\.?'
+    - 'ust\.?'
+    - 'mehrwertsteuer'
+    - 'tva'
+  total:
+    - 'total\s+due'
+    - 'amount\s+due'
+    - 'grand\s+total'
+    - 'invoice\s+total'
+    - 'total\s+amount'
+    - 'importe\s+total'
+    - 'total\s+a\s+pagar'
+    - 'gesamtbetrag'
+    - 'rechnungsbetrag'
+    - 'gesamtsumme'
+    - 'total\s+ttc'
+    - 'montant\s+total'
+    - 'totale'
+    - 'total'
+
+line_item_columns:
+  item_code:   ['item\s*code', 'sku', 'code', 'c[óo]digo', 'art(?:ikel)?\.?\s*-?\s*nr\.?', 'artikelnummer', 'code\s+article', 'r[ée]f[ée]rence', 'codice']
+  description: ['description', 'item', 'descripci[óo]n', 'concepto', 'beschreibung', 'bezeichnung', 'leistung', 'd[ée]signation', 'descrizione']
+  quantity:    ['qty', 'quantity', 'cantidad', 'menge', 'anzahl', 'quantit[ée]', 'qt[ée]', 'quantit[àa]']
+  unit_price:  ['unit\s*price', 'rate', 'price', 'precio\s+unitario', 'precio', 'einzelpreis', 'preis', 'prix\s+unitaire', 'prix', 'prezzo']
+  line_total:  ['line\s*total', 'amount', 'total', 'importe', 'gesamtpreis', 'gesamt', 'betrag', 'total\s+ligne', 'montant', 'importo']
+
+currency_symbols:
+  '€': EUR
+  '$': USD
+  '£': GBP
+  '₹': INR
+
+# Captured into the JSONB `extracted_raw` column (format-specific leftovers).
+extras:
+  vendor_tax_id: ['vat\s*(?:id|no\.?|number)', 'tax\s*id', 'nif', 'cif', 'ust-?id(?:nr\.?)?', 'steuernummer', 'n[°o]\s*tva(?:\s+intracom(?:munautaire)?)?', 'siret', 'partita\s+iva']
+  payment_terms: ['payment\s+terms', 'terms', 'condiciones\s+de\s+pago', 'forma\s+de\s+pago', 'zahlungsbedingungen', 'zahlungsziel', 'conditions\s+de\s+(?:paiement|r[èe]glement)', 'termini\s+di\s+pagamento']
+  customer_name: ['bill\s+to', 'customer', 'cliente', 'kunde', 'rechnungsempf[äa]nger', 'client', 'factur[ée]\s+[àa]']

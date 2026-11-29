@@ -1,0 +1,25 @@
+# Repository-wide tooling configuration. Each service has its own requirements.txt;
+# this file only configures linting and tests.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["services/agent", "services/mock-erp", "services/streamlit-ui"]
+extend-exclude = ["**/.venv", "**/venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+ignore = [
+    "E501",   # long lines are wrapped by judgement, not by the linter
+    "S101",   # assert is how pytest works
+    "S104",   # binding 0.0.0.0 is required inside containers
+    "S608",   # SQL is built from fixed column lists only; values are always parameterised
+    "B008",   # FastAPI dependency injection uses calls in defaults
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S", "B"]
+"scripts/**" = ["S311"]
+
+[tool.pytest.ini_options]
+addopts = "-q"

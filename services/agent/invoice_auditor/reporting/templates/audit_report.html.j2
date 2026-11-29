@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit report {{ r.invoice.invoice_number or r.invoice_id }}</title>
+<style>
+  :root {
+    --ink: #1b2733; --muted: #5b6b7a; --rule: #d5dce3; --paper: #ffffff; --band: #f3f6f9;
+    --approve: #1e7f4f; --review: #a96400; --reject: #b3261e; --heading: #1f4e79;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--band); color: var(--ink);
+         font: 15px/1.55 "Source Sans 3", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 920px; margin: 32px auto; background: var(--paper); padding: 40px 48px;
+         border: 1px solid var(--rule); }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+           padding-bottom: 24px; border-bottom: 2px solid var(--ink); }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 15px; color: var(--heading); margin: 32px 0 10px; }
+  .meta { color: var(--muted); margin: 0; }
+  .stamp { flex: none; transform: rotate(-6deg); border: 3px double currentColor; padding: 8px 18px;
+           font-weight: 800; font-size: 28px; letter-spacing: .06em; text-transform: uppercase; }
+  .stamp small { display: block; font-size: 11px; letter-spacing: .02em; font-weight: 600; text-transform: none; }
+  .approve { color: var(--approve); } .review { color: var(--review); } .reject { color: var(--reject); }
+  .summary { font-size: 16px; margin: 20px 0 0; max-width: 72ch; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; margin: 0; }
+  dt { color: var(--muted); font-size: 13px; } dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  .sev { font-weight: 700; } .sev-critical, .sev-high { color: var(--reject); } .sev-medium { color: var(--review); }
+  .sev-low, .sev-info { color: var(--muted); }
+  ul { margin: 0; padding-left: 20px; }
+  .empty { color: var(--muted); }
+  footer { margin-top: 36px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
+  @media print { body { background: none; } main { border: 0; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Invoice {{ r.invoice.invoice_number or "number not found" }}</h1>
+      <p class="meta">{{ r.invoice.vendor_name or "Vendor not found" }} &middot; PO {{ r.invoice.po_number or "not stated" }}
+        &middot; {{ r.invoice.invoice_date or "no date" }}</p>
+      <p class="meta">Audit run {{ r.run_number }} ({{ r.trigger.replace('_', ' ') }}), {{ r.generated_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+    </div>
+    <div class="stamp {{ r.recommendation.value }}">{{ r.recommendation.value }}<small>validation {{ r.validation_status.value }}</small></div>
+  </header>
+
+  <p class="summary">{{ r.summary }}</p>
+
+  <h2>Why this recommendation</h2>
+  <ul>{% for reason in r.recommendation_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+
+  <h2>Invoice</h2>
+  <dl>
+    <div><dt>Total</dt><dd>{{ r.invoice.total_amount if r.invoice.total_amount is not none else "missing" }} {{ r.invoice.currency or "" }}</dd></div>
+    <div><dt>Subtotal</dt><dd>{{ r.invoice.subtotal_amount if r.invoice.subtotal_amount is not none else "-" }}</dd></div>
+    <div><dt>Tax</dt><dd>{{ r.invoice.tax_amount if r.invoice.tax_amount is not none else "-" }}{% if r.invoice.tax_rate is not none %} ({{ r.invoice.tax_rate }}%){% endif %}</dd></div>
+    <div><dt>Original language</dt><dd>{{ r.source_language or "-" }}</dd></div>
+    <div><dt>Translation confidence</dt><dd>{% if r.translation_confidence is not none %}{{ "%.0f"|format(r.translation_confidence * 100) }}% ({{ r.translation_method.replace('_', ' ') }}){% else %}-{% endif %}</dd></div>
+    <div><dt>Missing fields</dt><dd>{{ r.missing_fields|join(", ") if r.missing_fields else "none" }}</dd></div>
+  </dl>
+
+  <h2>Line items</h2>
+  {% if r.invoice.line_items %}
+  <table>
+    <thead><tr><th>#</th><th>Item</th><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th></tr></thead>
+    <tbody>
+    {% for li in r.invoice.line_items %}
+      <tr><td>{{ li.line_number }}</td><td>{{ li.item_code or "-" }}</td><td>{{ li.description or "-" }}</td>
+          <td class="num">{{ li.quantity if li.quantity is not none else "-" }}</td>
+          <td class="num">{{ li.unit_price if li.unit_price is not none else "-" }}</td>
+          <td class="num">{{ li.line_total if li.line_total is not none else "-" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No line items could be read from this invoice.</p>{% endif %}
+
+  <h2>Differences from the purchase order</h2>
+  {% if r.discrepancies %}
+  <table>
+    <thead><tr><th>Severity</th><th>Field</th><th class="num">Invoice</th><th class="num">ERP</th><th class="num">Deviation</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for d in r.discrepancies %}
+      <tr><td class="sev sev-{{ d.severity.value }}">{{ d.severity.value }}</td><td>{{ d.field_name }}</td>
+          <td class="num">{{ d.invoice_value or "-" }}</td><td class="num">{{ d.erp_value or "-" }}</td>
+          <td class="num">{% if d.deviation_pct is not none %}{{ d.deviation_pct }}%{% else %}-{% endif %}</td>
+          <td>{{ d.message }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if r.business_validation_note %}<p>{{ r.business_validation_note }}</p>{% endif %}
+  {% else %}<p class="empty">The invoice matches the purchase order within tolerance.</p>{% endif %}
+
+  <h2>Data checks</h2>
+  {% if r.validation_issues %}
+  <table>
+    <thead><tr><th>Severity</th><th>Field</th><th>Finding</th></tr></thead>
+    <tbody>
+    {% for i in r.validation_issues %}
+      <tr><td class="sev sev-{{ i.severity.value }}">{{ i.severity.value }}</td><td>{{ i.field }}</td><td>{{ i.message }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if r.data_validation_note %}<p>{{ r.data_validation_note }}</p>{% endif %}
+  {% else %}<p class="empty">All required fields are present and the invoice arithmetic is consistent.</p>{% endif %}
+
+  {% if r.rai_flags %}
+  <h2>Responsible-AI flags</h2>
+  <ul>{% for f in r.rai_flags %}<li><strong>{{ f.code.replace('_', ' ') }}</strong> ({{ f.source }}): {{ f.detail }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <footer>Generated by AI Invoice Auditor. The recommendation is rule-based (configs/rules.yaml); the summary
+    is written by the reporting agent ({{ r.summary_source }}). Invoice id {{ r.invoice_id }}.</footer>
+</main>
+</body>
+</html>

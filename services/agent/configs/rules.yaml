@@ -1,0 +1,43 @@
+# Invoice validation rules. Read at runtime (mounted read-only into the agent container),
+# so rules can be tuned without rebuilding the image. Changes apply on the next invoice.
+version: 3
+
+required_fields:
+  header: [invoice_number, invoice_date, vendor_name, po_number, currency, total_amount]
+  line_item: [item_code, description, quantity, unit_price, line_total]
+
+field_formats:
+  currency:
+    allowed: [USD, EUR, GBP, INR, CHF, SEK]
+  invoice_number:
+    pattern: '^[A-Z0-9][A-Z0-9\-/_.]{2,63}$'
+  invoice_date:
+    max_age_days: 365        # older invoices need a human look
+    max_future_days: 1
+
+arithmetic:                  # internal consistency of the invoice itself
+  line_total_tolerance: 0.02 # |qty * unit_price - line_total|, in invoice currency
+  subtotal_tolerance: 0.05   # |sum(line totals) - subtotal|
+  total_tolerance: 0.05      # |subtotal + tax - total|
+  tax_tolerance: 0.05        # |subtotal * tax_rate - tax_amount|
+
+erp_tolerances:              # invoice vs purchase order, in percent of the PO value
+  quantity_pct: 0.0
+  unit_price_pct: 2.0
+  line_total_pct: 2.0
+  invoice_total_pct: 2.0
+  currency_must_match: true
+  vendor_name_min_similarity: 0.85
+
+# Deviation (percent) above tolerance is mapped to a severity, first match wins.
+severity_bands:
+  - {max_pct: 5.0, severity: medium}
+  - {max_pct: 15.0, severity: high}
+  - {max_pct: null, severity: critical}
+
+recommendation:
+  reject_if_any_severity: [critical]
+  review_if_any_severity: [high, medium]
+  review_if_missing_required_fields: true
+  review_if_translation_confidence_below: 0.75
+  review_if_rai_flags: true

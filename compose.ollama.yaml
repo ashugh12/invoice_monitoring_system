@@ -1,0 +1,62 @@
+# Bundled open-source model server (Ollama) for Linux hosts, lab VMs and CI.
+#
+#   docker compose -f compose.yaml -f compose.ollama.yaml up --build -d
+#
+# Adds `ollama` (model server, models kept in a named volume) and `ollama-models`, a one-shot
+# service that pulls the models before the agent starts. The agent is pointed at
+# http://ollama:11434 by service name.
+#
+# On a Mac, prefer running Ollama natively (https://ollama.com): Docker on macOS cannot use
+# the Apple GPU, so the bundled server runs on CPU only and is several times slower.
+#
+# Hardware: qwen2.5:7b needs about 6 GB of RAM for the model; bge-m3 about 1.5 GB.
+# On smaller machines set OLLAMA_PULL_MODELS="qwen2.5:1.5b bge-m3" and the matching
+# MODEL_* values in env/agent.env.
+
+services:
+  ollama:
+    image: ollama/ollama:0.20.0
+    restart: unless-stopped
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "8192"     # room for a full invoice plus its translation
+      OLLAMA_KEEP_ALIVE: "30m"          # keep models loaded between invoices
+    volumes:
+      - ollama-models:/root/.ollama     # downloaded models survive restarts
+    ports: ["11434:11434"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    networks: [auditor-net]
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    # NVIDIA GPU (Linux): uncomment to use it.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - {driver: nvidia, count: all, capabilities: [gpu]}
+
+  ollama-models:
+    image: ollama/ollama:0.20.0
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - for m in $${MODELS}; do echo "pulling $$m"; ollama pull "$$m" || exit 1; done
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      MODELS: ${OLLAMA_PULL_MODELS:-qwen2.5:7b bge-m3}
+    depends_on:
+      ollama: {condition: service_healthy}
+    networks: [auditor-net]
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+
+  agent:
+    environment:
+      LLM_API_BASE: http://ollama:11434    # overrides the host address in env/agent.env
+    depends_on:
+      ollama-models: {condition: service_completed_successfully}
+
+volumes:
+  ollama-models:

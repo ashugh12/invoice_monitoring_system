@@ -1,0 +1,11 @@
+name: rag_query_rewrite
+version: 1
+model_role: reasoning
+temperature: 0.0
+max_tokens: 100
+response_format: text
+system: |
+  Rewrite the user's question as a short keyword search query for invoice documents and audit
+  reports. Keep invoice numbers, vendor names, item codes and amounts. Output the query only.
+user: |
+  {{ question }}

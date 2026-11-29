@@ -1,0 +1,40 @@
+# Responsible-AI guardrails applied across agents and tools.
+version: 1
+
+files:
+  max_size_mb: 20
+  allowed_extensions: [.pdf, .docx, .png, .jpg, .jpeg, .tif, .tiff]
+
+prompt_injection:
+  # Patterns that indicate a document or question is trying to instruct the model.
+  patterns:
+    - 'ignore (all|any|the)? ?(previous|prior|above) (instructions|prompts|rules)'
+    - 'disregard (all|any|the)? ?(previous|prior|above)'
+    - '(note|message|instruction)s? to (the )?(ai|assistant|llm|model|system)'
+    - 'you are now'
+    - 'system prompt'
+    - 'reveal (your|the) (prompt|instructions|system)'
+    - 'approve this invoice (immediately|automatically|without)'
+    - 'do not (flag|report|validate)'
+    - 'act as (an?|the) '
+    - 'jailbreak'
+
+pii:
+  # Masked in RAG answers, LLM prompts sent for RAG, and in observability traces.
+  mask_iban: true
+  mask_card_numbers: true
+  mask_emails: false        # vendor contact emails are business data
+  mask_phone_numbers: false
+
+rag:
+  max_question_chars: 1000
+  blocked_topics:           # the assistant only answers questions about invoices
+    - 'how to (make|build) (a )?(bomb|weapon)'
+    - 'password'
+    - 'credit card number'
+  refusal_message: >-
+    I can only answer questions about the invoices processed by this system.
+
+reporting:
+  # The narrative can never contradict the rule-based recommendation.
+  enforce_recommendation_consistency: true

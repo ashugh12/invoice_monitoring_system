@@ -1,0 +1,81 @@
+# Offline fallback translator. Used when the LLM is unavailable (LLM_MODE=mock, model server
+# outage or timeout). Output is clearly marked translation_method=glossary_fallback and
+# receives a lower confidence, which routes the invoice to human review.
+version: 1
+
+es:
+  factura: invoice
+  número de factura: invoice number
+  fecha de factura: invoice date
+  fecha de emisión: date of issue
+  fecha de vencimiento: due date
+  proveedor: vendor
+  cliente: customer
+  número de pedido: po number
+  orden de compra: purchase order
+  moneda: currency
+  código: item code
+  descripción: description
+  cantidad: quantity
+  precio unitario: unit price
+  importe: amount
+  base imponible: subtotal
+  subtotal: subtotal
+  iva: vat
+  total a pagar: total due
+  importe total: total amount
+  transporte por carretera por palé: road haulage per pallet
+  almacenaje por palé y semana: warehouse storage per pallet per week
+  gastos de documentación: documentation fee
+  condiciones de pago: payment terms
+  días: days
+  gracias por su confianza: thank you for your business
+
+de:
+  rechnung: invoice
+  rechnungsnummer: invoice number
+  rechnungsdatum: invoice date
+  fälligkeitsdatum: due date
+  lieferant: vendor
+  kunde: customer
+  bestellnummer: po number
+  währung: currency
+  artikelnr.: item code
+  artikelnr: item code
+  beschreibung: description
+  menge: quantity
+  einzelpreis: unit price
+  gesamt: amount
+  zwischensumme: subtotal
+  mwst.: vat
+  mwst: vat
+  gesamtbetrag: total amount
+  luftfracht pro kg: air freight per kg
+  zollabfertigungsgebühr: customs clearance fee
+  transportversicherung pro sendung: cargo insurance per shipment
+  zahlungsbedingungen: payment terms
+  tage: days
+  zahlbar innerhalb von: payable within
+
+fr:
+  facture: invoice
+  numéro de facture: invoice number
+  date de facture: invoice date
+  date d'échéance: due date
+  fournisseur: vendor
+  client: customer
+  numéro de commande: po number
+  devise: currency
+  code article: item code
+  désignation: description
+  quantité: quantity
+  prix unitaire: unit price
+  montant: amount
+  sous-total: subtotal
+  tva: vat
+  total ttc: total amount
+  préparation de commandes par commande: pick and pack per order
+  livraison du dernier kilomètre par colis: last-mile delivery per parcel
+  conditions de paiement: payment terms
+  jours: days
+  merci de votre confiance: thank you for your business

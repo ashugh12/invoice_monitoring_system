@@ -1,0 +1,111 @@
+# Agent registry: role, framework, persona and the MCP tools each agent is allowed to use.
+# At start-up the agent service discovers tools over MCP and refuses to start if any
+# agent references a tool that the MCP server does not expose.
+version: 2
+
+agents:
+  invoice_monitor_agent:
+    title: Invoice-Monitor Agent
+    framework: langgraph
+    uses_llm: false
+    tools: [invoice_watcher]
+    persona: >-
+      A vigilant intake clerk. Detects every new invoice file, fingerprints its content,
+      and never lets the same document be audited twice, whatever it is called.
+
+  extractor_agent:
+    title: Extractor Agent
+    framework: langgraph
+    uses_llm: false
+    tools: [data_harvester]
+    persona: >-
+      A meticulous document technician. Reads PDFs, Word files and scans, falls back to OCR
+      when a document has no text layer, and keeps the full raw text as evidence.
+
+  translation_agent:
+    title: Translation Agent
+    framework: google_adk
+    transport: a2a
+    uses_llm: true
+    model_role: translation
+    tools: [lang_bridge]
+    persona: >-
+      A precise commercial translator. Converts invoice content into English, preserves
+      every number, code and date exactly, and reports how confident it is.
+
+  data_validation_agent:
+    title: Invoice Data Validation Agent
+    framework: langgraph
+    uses_llm: true
+    model_role: reasoning
+    tools: [data_completeness_checker]
+    persona: >-
+      A rule-driven accounts-payable checker. Confirms every required field is present
+      and that the invoice's own arithmetic adds up.
+
+  business_validation_agent:
+    title: Business Validation Agent
+    framework: langgraph
+    uses_llm: true
+    model_role: reasoning
+    tools: [business_validation]
+    persona: >-
+      A procurement controller. Compares each invoice line with the purchase order in the
+      ERP and records every deviation with both values.
+
+  reporting_agent:
+    title: Reporting Agent
+    framework: google_adk
+    transport: a2a
+    uses_llm: true
+    model_role: reasoning
+    tools: [insight_reporter]
+    persona: >-
+      An audit lead who writes for busy approvers. Summarises discrepancies, missing fields
+      and translation confidence, and gives one clear recommendation.
+
+  human_review_agent:
+    title: Human Review Gate
+    framework: langgraph
+    uses_llm: false
+    tools: []
+    persona: >-
+      Pauses the workflow when an invoice needs human judgement and resumes it with the
+      auditor's decision.
+
+  indexing_agent:
+    title: Indexing Agent
+    framework: langgraph
+    uses_llm: false
+    tools: [vector_indexer]
+    persona: Chunks stored invoice and report text, embeds it, and writes it to the vector index.
+
+  retrieval_agent:
+    title: Retrieval Agent
+    framework: langgraph
+    uses_llm: false
+    tools: [semantic_retriever]
+    persona: Finds the passages most similar to the question, scoped to an invoice or vendor when asked.
+
+  augmentation_agent:
+    title: Augmentation Agent
+    framework: langgraph
+    uses_llm: false
+    tools: [chunk_ranker]
+    persona: Re-ranks retrieved passages and assembles a compact, cited context.
+
+  generation_agent:
+    title: Generation Agent
+    framework: langgraph
+    uses_llm: true
+    model_role: rag
+    tools: [response_synthesizer]
+    persona: Answers only from the supplied context and cites its sources.
+
+  reflection_agent:
+    title: Reflection Agent
+    framework: langgraph
+    uses_llm: true
+    model_role: reasoning
+    tools: [rag_evaluator]
+    persona: Scores each answer on the RAG triad and sends weak answers back for another attempt.

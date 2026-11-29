@@ -1,0 +1,15 @@
+# Keeps pinned versions current: base images, Python packages and CI actions.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+  - package-ecosystem: docker
+    directories: [/services/agent, /services/mock-erp, /services/streamlit-ui]
+    schedule: {interval: weekly}
+  - package-ecosystem: pip
+    directories: [/services/agent, /services/mock-erp, /services/streamlit-ui]
+    schedule: {interval: weekly}
+    groups:
+      python-deps:
+        patterns: ["*"]

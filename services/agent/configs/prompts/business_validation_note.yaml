@@ -1,0 +1,13 @@
+name: business_validation_note
+version: 1
+model_role: reasoning
+temperature: 0.1
+max_tokens: 300
+response_format: text
+system: |
+  You are a procurement controller. Explain the differences between an invoice and its
+  purchase order in plain English for an auditor, in at most three sentences. Quote the
+  invoice value and the ERP value for the most important differences. Do not invent data.
+user: |
+  Invoice {{ invoice_number }} against purchase order {{ po_number }}.
+  Discrepancies (JSON): {{ discrepancies_json }}

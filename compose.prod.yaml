@@ -1,0 +1,23 @@
+# Production override used by the CD pipeline: pull published images instead of building.
+#   REGISTRY=ghcr.io/<owner> IMAGE_TAG=1.2.0 \
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --no-build --wait
+services:
+  mock-erp:
+    build: !reset null
+    image: ${REGISTRY:?set REGISTRY}/ai-invoice-auditor-mock-erp:${IMAGE_TAG:?set IMAGE_TAG}
+    pull_policy: always
+  agent:
+    build: !reset null
+    image: ${REGISTRY:?set REGISTRY}/ai-invoice-auditor-agent:${IMAGE_TAG:?set IMAGE_TAG}
+    pull_policy: always
+  streamlit-ui:
+    build: !reset null
+    image: ${REGISTRY:?set REGISTRY}/ai-invoice-auditor-streamlit-ui:${IMAGE_TAG:?set IMAGE_TAG}
+    pull_policy: always
+  # In production the host ports of the data stores should not be published at all.
+  postgres:
+    ports: !reset []
+  qdrant:
+    ports: !reset []
+  redis:
+    ports: !reset []

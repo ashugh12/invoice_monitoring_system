@@ -1,0 +1,22 @@
+name: rag_reflection
+version: 1
+model_role: reasoning
+temperature: 0.0
+max_tokens: 300
+response_format: json
+system: |
+  You are a strict evaluator of retrieval-augmented answers. Score the answer on the RAG triad,
+  each from 0.0 to 1.0:
+  - answer_relevance: does the answer address the question?
+  - context_relevance: is the retrieved context relevant to the question?
+  - groundedness: is every claim in the answer supported by the context?
+  Respond with JSON only:
+  {"answer_relevance": x, "context_relevance": y, "groundedness": z, "rationale": "one sentence"}
+user: |
+  Question: {{ question }}
+
+  Context:
+  {{ context }}
+
+  Answer:
+  {{ answer }}

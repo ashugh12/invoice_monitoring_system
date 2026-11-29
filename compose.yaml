@@ -1,0 +1,176 @@
+# AI Invoice Auditor: six services on one Compose-created bridge network.
+#
+#   docker compose up --build -d        # start everything (after ./scripts/bootstrap_env.sh once)
+#   docker compose down                 # stop; named volumes (audit trail, vector index) are kept
+#   docker compose down -v              # stop and delete the volumes (all data)
+#
+# Language models are open source (Qwen2.5 + BGE-M3) served by Ollama, either running on the
+# host (default, uses the Apple GPU on a Mac) or bundled with:
+#   docker compose -f compose.yaml -f compose.ollama.yaml up --build -d
+#
+# Services address each other by service name and CONTAINER port (e.g. mock-erp:8000);
+# the "host:container" port pairs below are only for your browser and tools on the host.
+# Secrets come from env/*.env at run time; nothing secret is written in this file.
+
+name: ai-invoice-auditor
+
+x-logging: &default-logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: [env/postgres.env]
+    environment:
+      POSTGRES_DB: invoice_auditor
+    volumes:
+      - postgres-data:/var/lib/postgresql/data          # durable system of record
+      - ./db/init:/docker-entrypoint-initdb.d:ro         # roles, schemas, ERP seed: loaded on first start
+    ports: ["5432:5432"]
+    healthcheck:
+      # pg_isready over TCP only succeeds after init scripts have finished;
+      # the query proves the ERP schema was actually loaded.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\" && psql -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\" -tAc 'SELECT 1 FROM erp.vendors LIMIT 1' | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks: [auditor-net]
+    logging: *default-logging
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    restart: unless-stopped
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant-data:/qdrant/storage                      # derived index, rebuildable from postgres
+    ports: ["6333:6333"]
+    healthcheck:
+      # The image has no curl; ask /readyz over bash's /dev/tcp and require HTTP 200.
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333;
+          printf "GET /readyz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3;
+          head -n 1 <&3 | grep -q " 200 "'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [auditor-net]
+    logging: *default-logging
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    # Disposable by design: no snapshots, no AOF, bounded memory with LRU eviction.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [auditor-net]
+    logging: *default-logging
+
+  # ------------------------------------------------------------------ applications
+  mock-erp:
+    build: {context: ./services/mock-erp}
+    image: ai-invoice-auditor/mock-erp:${IMAGE_TAG:-1.0.0}
+    restart: on-failure:5
+    env_file: [env/mock-erp.env]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: invoice_auditor
+      LOG_LEVEL: INFO
+    ports: ["8001:8000"]                                  # host 8001 -> container 8000 (use mock-erp:8000 inside)
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks: [auditor-net]
+    logging: *default-logging
+
+  agent:
+    build: {context: ./services/agent}
+    image: ai-invoice-auditor/agent:${IMAGE_TAG:-1.0.0}
+    restart: on-failure:5
+    env_file: [env/agent.env]                            # DB password, tokens, LLM_MODE + models, Langfuse keys
+    environment:
+      LOG_LEVEL: INFO
+      PUBLIC_BASE_URL: http://agent:8000                  # how A2A clients reach the ADK agents
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: invoice_auditor
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      MOCK_ERP_URL: http://mock-erp:8000
+      INCOMING_DIR: /data/incoming
+      ARCHIVE_DIR: /data/files/archive
+      REPORTS_DIR: /data/files/reports
+      CONFIG_DIR: /app/configs
+      # Model ids and the model server address (LLM_API_BASE) are set in env/agent.env.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"               # reach an Ollama server running on the host (Linux; built in on Docker Desktop)
+    volumes:
+      - ./data/incoming:/data/incoming                    # drop invoices here (dev convenience; S3 in production)
+      - invoice-files:/data/files                         # archived originals + report files
+      - ./services/agent/configs:/app/configs:ro          # rules, personas, prompts: editable without a rebuild
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      qdrant: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mock-erp: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    stop_grace_period: 30s
+    networks: [auditor-net]
+    logging: *default-logging
+
+  streamlit-ui:
+    build: {context: ./services/streamlit-ui}
+    image: ai-invoice-auditor/streamlit-ui:${IMAGE_TAG:-1.0.0}
+    restart: on-failure:5
+    env_file: [env/streamlit-ui.env]                     # read-only DB password, agent API token
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: invoice_auditor
+      AGENT_URL: http://agent:8000
+    ports: ["8501:8501"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      agent: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks: [auditor-net]
+    logging: *default-logging
+
+networks:
+  auditor-net:
+    name: ai-invoice-auditor-net
+    driver: bridge
+
+volumes:
+  postgres-data:      # audit trail, ERP master data, LangGraph checkpoints
+  qdrant-data:        # vector index (derived)
+  invoice-files:      # archived invoice files and report files

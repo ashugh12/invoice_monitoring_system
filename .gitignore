@@ -1,0 +1,23 @@
+# secrets: only the *.env.example templates are committed
+env/*.env
+.env
+
+# runtime data (the incoming folder is bind-mounted into the agent container)
+data/incoming/*
+!data/incoming/.gitkeep
+*.part
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+._*
