@@ -35,7 +35,7 @@ langdetect==1.0.9
 
 # utilities and observability
 httpx==0.29.0
-tenacity==9.1.4
+tenacity==9.2.1
 PyYAML==6.0.4
 Jinja2==3.1.6
 langfuse==5.2.0
