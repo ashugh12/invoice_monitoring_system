@@ -7,7 +7,7 @@
 # so editing source code rebuilds only the last, small layers.
 
 # ---- builder: Python dependencies into an isolated virtualenv ---------------------------
-FROM python:3.11.14-slim-bookworm AS builder
+FROM python:3.15.2-slim-bookworm AS builder
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt \
  && find /opt/venv -type d -name "__pycache__" -prune -exec rm -rf {} +
 
 # ---- runtime ------------------------------------------------------------------------------
-FROM python:3.11.14-slim-bookworm AS runtime
+FROM python:3.15.2-slim-bookworm AS runtime
 LABEL org.opencontainers.image.title="ai-invoice-auditor-agent" \
       org.opencontainers.image.description="Agentic invoice auditing: extraction, translation, validation, reporting, RAG" \
       org.opencontainers.image.source="https://github.com/your-org/ai-invoice-auditor"
