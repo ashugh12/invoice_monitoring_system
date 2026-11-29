@@ -3,7 +3,7 @@
 # calls the agent service by name for every change.
 # Image: ai-invoice-auditor/streamlit-ui:<version>     Container port: 8501
 
-FROM python:3.11.14-slim-bookworm AS builder
+FROM python:3.15.2-slim-bookworm AS builder
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
@@ -12,7 +12,7 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt \
  && pip uninstall -y pip setuptools wheel
 
-FROM python:3.11.14-slim-bookworm AS runtime
+FROM python:3.15.2-slim-bookworm AS runtime
 LABEL org.opencontainers.image.title="ai-invoice-auditor-streamlit-ui" \
       org.opencontainers.image.description="Auditor dashboard: review, correct, decide and ask questions" \
       org.opencontainers.image.source="https://github.com/your-org/ai-invoice-auditor"
