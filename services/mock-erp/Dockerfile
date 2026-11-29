@@ -3,7 +3,7 @@
 # Image: ai-invoice-auditor/mock-erp:<version>     Container port: 8000
 
 # ---- builder: resolve Python dependencies into an isolated virtualenv ----------------
-FROM python:3.11.14-slim-bookworm AS builder
+FROM python:3.15.2-slim-bookworm AS builder
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
@@ -13,7 +13,7 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 # ---- runtime -----------------------------------------------------------------------
-FROM python:3.11.14-slim-bookworm AS runtime
+FROM python:3.15.2-slim-bookworm AS runtime
 LABEL org.opencontainers.image.title="ai-invoice-auditor-mock-erp" \
       org.opencontainers.image.description="Mock ERP API (vendors, purchase orders, SKUs)" \
       org.opencontainers.image.source="https://github.com/your-org/ai-invoice-auditor"
