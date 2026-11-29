@@ -91,7 +91,7 @@ jobs:
       IMAGE_TAG: ci-${{ github.sha }}
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: Configure environment (offline LLM mode, generated secrets)
         run: ./scripts/bootstrap_env.sh mock
       - name: Run the six verification checks
@@ -124,7 +124,7 @@ jobs:
       PROCESS_TIMEOUT: "1800"
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: Configure environment (Ollama mode, small model)
         run: |
           ./scripts/bootstrap_env.sh ollama
